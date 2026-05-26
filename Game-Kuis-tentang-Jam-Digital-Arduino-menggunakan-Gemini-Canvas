@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wokwi IoT Mastery - Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --wokwi-green: #2ecc71;
+            --wokwi-blue: #3498db;
+            --dark-bg: #0b0e14;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--dark-bg);
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        .glass {
+            background: rgba(17, 24, 39, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+        }
+        .code-font { font-family: 'JetBrains Mono', monospace; }
+        .xp-bar-fill { transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+        .glow-effect { animation: pulse-glow 3s infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="w-full max-w-lg relative">
+        
+        <!-- Welcome Screen -->
+        <div id="screen-welcome" class="glass p-10 rounded-[2.5rem] text-center">
+            <div class="mb-8 flex justify-center">
+                <div class="relative">
+                    <div class="absolute inset-0 bg-emerald-500 blur-2xl opacity-20 glow-effect"></div>
+                    <div class="bg-emerald-500/10 p-8 rounded-full border border-emerald-500/30 relative">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+            <h1 class="text-4xl font-extrabold mb-4 tracking-tight">Wokwi <span class="text-emerald-400 font-black">IoT</span> Mastery</h1>
+            <p class="text-slate-400 mb-10 leading-relaxed text-lg">Platform simulasi terbaik untuk Engineer masa depan. Selesaikan 10 Misi untuk menjadi Ahli IoT.</p>
+            <button onclick="showScreen('screen-name')" class="btn-primary w-full py-5 rounded-2xl font-bold text-xl tracking-wide">Inisialisasi Sistem</button>
+        </div>
+
+        <!-- Name Input Screen -->
+        <div id="screen-name" class="hidden glass p-10 rounded-[2.5rem]">
+            <h2 class="text-2xl font-extrabold mb-2">Identitas Engineer</h2>
+            <p class="text-slate-400 mb-8">Siapa nama Anda untuk sertifikat XP nanti?</p>
+            <input type="text" id="player-name" placeholder="Ketik nama Anda di sini..." class="w-full bg-slate-900 border-2 border-slate-800 p-5 rounded-2xl mb-8 outline-none focus:border-emerald-500 text-white font-semibold text-lg transition-all shadow-inner">
+            <button onclick="saveName()" class="btn-primary w-full py-5 rounded-2xl font-bold text-lg">Daftarkan Engineer</button>
+        </div>
+
+        <!-- Missions Dashboard -->
+        <div id="screen-missions" class="hidden glass p-8 rounded-[2.5rem] shadow-2xl overflow-hidden">
+            <div class="flex justify-between items-center mb-8 bg-slate-900/50 p-4 rounded-2xl border border-white/5">
+                <div>
+                    <h2 class="text-lg font-bold" id="display-name">Engineer</h2>
+                    <p class="text-xs text-emerald-400 font-mono tracking-tighter uppercase" id="rank-display">Level 1: Novice</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-2xl font-black text-yellow-400 leading-none"><span id="total-xp">0</span></p>
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Total XP</p>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-5 gap-4" id="mission-grid">
+                <!-- Mission buttons will be injected here -->
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-white/5 flex justify-between items-center">
+                <div class="text-sm text-slate-500">Progres Misi: <span id="progress-percent" class="text-white font-bold">0%</span></div>
+                <button onclick="resetGame()" class="text-xs text-red-500/50 hover:text-red-500 transition-colors">Reset Data</button>
+            </div>
+        </div>
+
+        <!-- Quiz Interface -->
+        <div id="screen-quiz" class="hidden">
+            <div class="glass p-8 rounded-[2.5rem] shadow-2xl">
+                <!-- Header Quiz -->
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="showScreen('screen-missions')" class="text-slate-500 hover:text-white transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 01-18 0z" />
+                        </svg>
+                    </button>
+                    <div class="flex-1 px-6">
+                        <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+                            <div id="quiz-progress" class="h-2 bg-emerald-500 rounded-full xp-bar-fill" style="width: 20%"></div>
+                        </div>
+                    </div>
+                    <span class="text-sm font-black text-emerald-400 code-font" id="quiz-step">1/5</span>
+                </div>
+
+                <!-- Visual Symbol Area -->
+                <div class="bg-black/40 rounded-3xl p-10 mb-8 flex flex-col justify-center items-center min-h-[220px] border border-white/5 relative group">
+                    <div id="quiz-visual" class="text-9xl select-none transition-transform group-hover:scale-110 duration-500">📟</div>
+                    <div class="absolute bottom-4 left-0 w-full text-center text-[10px] font-mono text-emerald-500/30">MODULE_ID: <span id="module-id">WOK_SYS_461</span></div>
+                </div>
+
+                <h3 id="quiz-question" class="text-xl font-bold mb-8 text-center px-2">Identifikasi komponen berikut untuk melanjutkan simulasi?</h3>
+
+                <!-- Options Grid -->
+                <div class="grid gap-3" id="quiz-options">
+                    <!-- Options injected via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="screen-result" class="hidden glass p-10 rounded-[2.5rem] text-center shadow-2xl border-2 border-emerald-500/20">
+            <div class="inline-block p-4 bg-emerald-500/20 rounded-full mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <h2 class="text-3xl font-black mb-2 text-white">Misi Berhasil!</h2>
+            <p id="result-message" class="text-slate-400 mb-8 leading-relaxed">Simulasi berhasil divalidasi. <br>XP telah ditambahkan ke profil Anda.</p>
+            <div class="bg-slate-900/80 p-8 rounded-3xl mb-8 border border-white/5 shadow-inner">
+                <div class="text-6xl font-black text-emerald-400" id="earned-xp">+0</div>
+                <div class="text-xs text-slate-500 mt-3 uppercase tracking-[0.2em] font-bold">Poin Pengalaman</div>
+            </div>
+            <button onclick="showScreen('screen-missions')" class="btn-primary w-full py-5 rounded-2xl font-bold text-lg">Lanjut ke Dashboard</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Data Game: 10 Misi berdasarkan materi IoT & ESP32 di Wokwi
+        const gameData = [
+            {
+                mission: 1, title: "Dasar ESP32",
+                questions: [
+                    { q: "Apa nama modul mikrokontroler paling populer di Wokwi yang memiliki Wi-Fi?", a: "ESP32", o: ["Arduino Uno", "ESP32", "ATtiny85", "STM32"], v: "🧠" },
+                    { q: "Pin mana yang biasanya digunakan untuk built-in LED pada banyak dev board?", a: "GPIO 2", o: ["GPIO 0", "GPIO 2", "GPIO 5", "GPIO 15"], v: "📍" },
+                    { q: "Komponen yang membatasi arus agar LED tidak terbakar?", a: "Resistor", o: ["Kapasitor", "Resistor", "Induktor", "Transistor"], v: "🚥" },
+                    { q: "Simbol tegangan positif pada rangkaian digital?", a: "VCC/5V", o: ["GND", "VCC/5V", "SCL", "RX"], v: "➕" },
+                    { q: "Tipe kabel untuk menghubungkan antar komponen di Breadboard?", a: "Jumper Wire", o: ["USB Cable", "Fiber Optic", "Jumper Wire", "Solder Wire"], v: "🧶" }
+                ]
+            },
+            {
+                mission: 2, title: "Sensor Lingkungan",
+                questions: [
+                    { q: "Sensor populer untuk membaca suhu dan kelembapan?", a: "DHT22", o: ["LDR", "DHT22", "HC-SR04", "PIR"], v: "🌡️" },
+                    { q: "Sensor yang mendeteksi cahaya (Light Dependent)?", a: "LDR", o: ["LDR", "Potentiometer", "IR Sensor", "MQ-2"], v: "☀️" },
+                    { q: "Satuan kelembapan yang dibaca sensor DHT?", a: "Persen (%)", o: ["Celcius", "Persen (%)", "Lux", "Bar"], v: "💧" },
+                    { q: "Sensor untuk mendeteksi asap atau gas?", a: "MQ-2", o: ["DHT11", "MQ-2", "PIR", "BMP280"], v: "💨" },
+                    { q: "Library standar Arduino untuk sensor DHT?", a: "DHT.h", o: ["WiFi.h", "DHT.h", "Wire.h", "LiquidCrystal.h"], v: "📚" }
+                ]
+            },
+            {
+                mission: 3, title: "Navigasi & Jarak",
+                questions: [
+                    { q: "Sensor ultrasonik untuk mengukur jarak?", a: "HC-SR04", o: ["PIR", "LDR", "HC-SR04", "DHT11"], v: "📏" },
+                    { q: "Prinsip kerja HC-SR04 menggunakan pantulan?", a: "Suara (Echo)", o: ["Cahaya", "Suara (Echo)", "Laser", "Magnet"], v: "🔊" },
+                    { q: "Pin pada sensor HC-SR04 yang memicu sinyal?", a: "Trig", o: ["Echo", "Trig", "VCC", "GND"], v: "⚡" },
+                    { q: "Sensor gerak yang mendeteksi radiasi infra merah?", a: "PIR", o: ["Ultrasonic", "PIR", "LDR", "Button"], v: "🚶" },
+                    { q: "Fungsi untuk menghitung durasi sinyal balik?", a: "pulseIn()", o: ["digitalRead()", "pulseIn()", "analogRead()", "delay()"], v: "⏱️" }
+                ]
+            },
+            {
+                mission: 4, title: "Display & Output",
+                questions: [
+                    { q: "Layar kecil berteknologi OLED yang sering di Wokwi?", a: "SSD1306", o: ["LCD 16x2", "SSD1306", "7-Segment", "TFT"], v: "📺" },
+                    { q: "Protokol komunikasi 2 kabel (SDA/SCL)?", a: "I2C", o: ["SPI", "UART", "I2C", "Parallel"], v: "🔗" },
+                    { q: "Alat output suara sederhana (beeper)?", a: "Buzzer", o: ["LED", "Buzzer", "Relay", "Servo"], v: "🔔" },
+                    { q: "Komponen untuk mengontrol tegangan AC tinggi?", a: "Relay", o: ["Transistor", "Relay", "Resistor", "Diode"], v: "🔌" },
+                    { q: "Layar karakter standar (16 kolom x 2 baris)?", a: "LCD 1602", o: ["SSD1306", "LCD 1602", "Matrix LED", "TFT"], v: "📟" }
+                ]
+            },
+            {
+                mission: 5, title: "Konektivitas IoT",
+                questions: [
+                    { q: "Fungsi untuk memulai koneksi Wi-Fi di ESP32?", a: "WiFi.begin()", o: ["WiFi.start()", "WiFi.begin()", "WiFi.connect()", "WiFi.init()"], v: "📶" },
+                    { q: "Protokol ringan untuk komunikasi IoT?", a: "MQTT", o: ["HTTP", "MQTT", "FTP", "SSH"], v: "☁️" },
+                    { q: "Server yang menjembatani data MQTT?", a: "Broker", o: ["Database", "Broker", "Gateway", "Router"], v: "🏢" },
+                    { q: "Tempat menyimpan SSID dan Password Wi-Fi?", a: "Variabel String", o: ["EEPROM", "Variabel String", "Analog Pin", "Buzzer"], v: "🔐" },
+                    { q: "Layanan cloud IoT populer untuk dashboard?", a: "Blynk / Thingspeak", o: ["Google", "Blynk / Thingspeak", "Wokwi", "Arduino IDE"], v: "📊" }
+                ]
+            },
+            // Misi 6-10 Placeholder data logic
+            { mission: 6, title: "ADC & Analog", questions: [{q: "Mengubah sinyal analog ke digital?", a: "ADC", o: ["DAC", "ADC", "PWM", "I2C"], v: "📉"}, {q: "Pin ESP32 dengan resolusi 12-bit?", a: "Analog Pin", o: ["Digital Pin", "Analog Pin", "VCC", "Reset"], v: "🔢"}, {q: "Komponen putar pengatur tegangan?", a: "Potensiometer", o: ["Resistor", "Potensiometer", "LDR", "Capacitor"], v: "🎡"}, {q: "Rentang nilai analogRead() ESP32?", a: "0 - 4095", o: ["0 - 255", "0 - 1023", "0 - 4095", "0 - 100"], v: "📏"}, {q: "Sensor suhu analog LM35 menggunakan?", a: "Tegangan", o: ["Digital", "Tegangan", "I2C", "SPI"], v: "🌡️"}] },
+            { mission: 7, title: "PWM Control", questions: [{q: "Teknik mengatur kecerahan LED?", a: "PWM", o: ["ADC", "PWM", "I2C", "SPI"], v: "🔆"}, {q: "Fungsi menulis sinyal PWM (Arduino)?", a: "analogWrite()", o: ["digitalWrite()", "analogWrite()", "pwmWrite()", "ledcWrite()"], v: "✍️"}, {q: "Komponen penggerak dengan sudut presisi?", a: "Servo", o: ["DC Motor", "Servo", "Relay", "Solenoid"], v: "🦾"}, {q: "Nilai duty cycle maksimal (8-bit)?", a: "255", o: ["100", "255", "1023", "4095"], v: "📊"}, {q: "Library untuk kontrol Servo?", a: "ESP32Servo", o: ["Servo.h", "ESP32Servo", "Wire.h", "Stepper.h"], v: "⚙️"}] },
+            { mission: 8, title: "Logika Coding", questions: [{q: "Struktur untuk mengecek kondisi?", a: "if - else", o: ["for", "while", "if - else", "void"], v: "⚖️"}, {q: "Looping yang berjalan selamanya?", a: "void loop()", o: ["void setup()", "void loop()", "for loop", "while(1)"], v: "♻️"}, {q: "Tipe data untuk Benar atau Salah?", a: "bool", o: ["int", "float", "bool", "char"], v: "✔️"}, {q: "Simbol perbandingan 'Sama Dengan'?", a: "==", o: ["=", "==", "===", "!="], v: "🧮"}, {q: "Fungsi untuk menjeda program?", a: "delay()", o: ["wait()", "stop()", "pause()", "delay()"], v: "💤"}] },
+            { mission: 9, title: "Advanced IoT", questions: [{q: "Format data JSON diawali dengan?", a: "{ }", o: ["[ ]", "{ }", "( )", "< >"], v: "📦"}, {q: "Permintaan data dari Client ke Server?", a: "HTTP GET", o: ["HTTP POST", "HTTP GET", "MQTT PUB", "MQTT SUB"], v: "🌐"}, {q: "Alamat unik ESP32 di jaringan?", a: "IP Address", o: ["MAC Address", "IP Address", "SSID", "API Key"], v: "🏠"}, {q: "Kecepatan Serial Monitor standar?", a: "115200", o: ["9600", "115200", "4800", "57600"], v: "⚡"}, {q: "Deep Sleep digunakan untuk?", a: "Hemat Baterai", o: ["Reset", "Hemat Baterai", "Update WiFi", "Simulasi"], v: "🔋"}] },
+            { mission: 10, title: "Wokwi Debugging", questions: [{q: "Tab untuk melihat output teks?", a: "Serial Monitor", o: ["Code Editor", "Serial Monitor", "Diagram Tool", "Library"], v: "📜"}, {q: "File konfigurasi rangkaian Wokwi?", a: "diagram.json", o: ["sketch.ino", "diagram.json", "library.properties", "readme.md"], v: "📄"}, {q: "Menambah library di Wokwi lewat?", a: "Library Manager", o: ["Upload Zip", "Library Manager", "Manual Copy", "Git"], v: "📚"}, {q: "Tanda kabel terhubung (dot)?", a: "Junction", o: ["Cross", "Junction", "Link", "Node"], v: "🟢"}, {q: "Status jika simulasi terlalu berat?", a: "Lag / Throttle", o: ["Crash", "Lag / Throttle", "Normal", "Fast Forward"], v: "🐢"}] }
+        ];
+
+        let gameState = {
+            name: localStorage.getItem('wokwi_name') || '',
+            xp: parseInt(localStorage.getItem('wokwi_xp')) || 0,
+            completedMissions: JSON.parse(localStorage.getItem('wokwi_missions')) || [],
+            currentMission: null,
+            currentStep: 0,
+            earnedInSession: 0
+        };
+
+        function showScreen(screenId) {
+            document.querySelectorAll('#game-container > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+            
+            if (screenId === 'screen-missions') renderMissions();
+        }
+
+        function saveName() {
+            const nameInput = document.getElementById('player-name').value;
+            if (nameInput.trim().length < 2) return alert('Masukkan nama yang valid, Engineer!');
+            gameState.name = nameInput;
+            localStorage.setItem('wokwi_name', nameInput);
+            showScreen('screen-missions');
+        }
+
+        function renderMissions() {
+            document.getElementById('display-name').innerText = gameState.name;
+            document.getElementById('total-xp').innerText = gameState.xp;
+            
+            // Calculate Rank
+            const rankLabel = gameState.xp > 2000 ? "Grandmaster" : gameState.xp > 1000 ? "Senior Architect" : gameState.xp > 500 ? "Systems Engineer" : "Junior Developer";
+            document.getElementById('rank-display').innerText = rankLabel;
+
+            const grid = document.getElementById('mission-grid');
+            grid.innerHTML = '';
+
+            let completedCount = 0;
+            for (let i = 1; i <= 10; i++) {
+                const isCompleted = gameState.completedMissions.includes(i);
+                if(isCompleted) completedCount++;
+                const isLocked = i > 1 && !gameState.completedMissions.includes(i - 1);
+                
+                const btn = document.createElement('button');
+                btn.className = `aspect-square rounded-2xl flex flex-col items-center justify-center transition-all duration-300 ${
+                    isCompleted ? 'bg-emerald-500/10 border-emerald-500 border shadow-[0_0_15px_rgba(16,185,129,0.1)]' : 
+                    isLocked ? 'bg-slate-900/50 opacity-40 cursor-not-allowed border border-white/5' : 
+                    'bg-slate-800 hover:bg-emerald-600 border border-white/10 hover:scale-105 shadow-xl'
+                }`;
+                
+                btn.innerHTML = `
+                    <span class="text-[8px] font-black opacity-40 uppercase tracking-tighter">Mission</span>
+                    <span class="text-xl font-black ${isCompleted ? 'text-emerald-400' : 'text-white'}">${i}</span>
+                    ${isCompleted ? '<span class="text-[10px] mt-1 text-emerald-500">READY</span>' : isLocked ? '🔒' : '⚡'}
+                `;
+                
+                if (!isLocked) {
+                    btn.onclick = () => startMission(i);
+                }
+                grid.appendChild(btn);
+            }
+
+            document.getElementById('progress-percent').innerText = `${(completedCount / 10 * 100).toFixed(0)}%`;
+        }
+
+        function startMission(missionId) {
+            gameState.currentMission = gameData.find(m => m.mission === missionId);
+            gameState.currentStep = 0;
+            gameState.earnedInSession = 0;
+            showScreen('screen-quiz');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const qData = gameState.currentMission.questions[gameState.currentStep];
+            document.getElementById('quiz-visual').innerText = qData.v;
+            document.getElementById('quiz-question').innerText = qData.q;
+            document.getElementById('quiz-step').innerText = `${gameState.currentStep + 1}/5`;
+            document.getElementById('quiz-progress').style.width = `${((gameState.currentStep + 1) / 5) * 100}%`;
+            document.getElementById('module-id').innerText = `WOK_SYS_${Math.floor(Math.random()*900)+100}`;
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            qData.o.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "w-full p-4 bg-slate-900/80 hover:bg-slate-800 border-2 border-slate-800 rounded-2xl text-left font-bold transition-all flex justify-between items-center group relative overflow-hidden";
+                btn.innerHTML = `
+                    <span class="relative z-10">${opt}</span>
+                    <span class="opacity-0 group-hover:opacity-100 transition-opacity z-10 text-emerald-400">»</span>
+                    <div class="absolute inset-0 bg-emerald-500/5 translate-x-[-100%] group-hover:translate-x-0 transition-transform duration-300"></div>
+                `;
+                btn.onclick = () => checkAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(choice, btn) {
+            const qData = gameState.currentMission.questions[gameState.currentStep];
+            const isCorrect = choice === qData.a;
+
+            // Disable all buttons
+            document.querySelectorAll('#quiz-options button').forEach(b => b.disabled = true);
+
+            if (isCorrect) {
+                btn.classList.add('border-emerald-500', 'bg-emerald-500/10');
+                btn.classList.remove('border-slate-800');
+                gameState.xp += 10;
+                gameState.earnedInSession += 10;
+            } else {
+                btn.classList.add('border-red-500', 'bg-red-500/10');
+                btn.classList.remove('border-slate-800');
+            }
+
+            setTimeout(() => {
+                if (gameState.currentStep < 4) {
+                    gameState.currentStep++;
+                    loadQuestion();
+                } else {
+                    finishMission();
+                }
+            }, 600);
+        }
+
+        function finishMission() {
+            const missionId = gameState.currentMission.mission;
+            if (!gameState.completedMissions.includes(missionId)) {
+                gameState.completedMissions.push(missionId);
+                gameState.xp += 50; // Completion Bonus
+                gameState.earnedInSession += 50;
+            }
+
+            localStorage.setItem('wokwi_xp', gameState.xp);
+            localStorage.setItem('wokwi_missions', JSON.stringify(gameState.completedMissions));
+
+            document.getElementById('earned-xp').innerText = `+${gameState.earnedInSession}`;
+            document.getElementById('result-message').innerHTML = `Misi <b>${missionId}</b> Selesai!<br>Modul berhasil diunggah ke simulator.`;
+            showScreen('screen-result');
+        }
+
+        function resetGame() {
+            if(confirm("Apakah Anda yakin ingin menghapus seluruh progres data?")) {
+                localStorage.clear();
+                window.location.reload();
+            }
+        }
+
+        window.onload = () => {
+            if (gameState.name) {
+                showScreen('screen-missions');
+            } else {
+                showScreen('screen-welcome');
+            }
+        };
+    </script>
+</body>
+</html>
